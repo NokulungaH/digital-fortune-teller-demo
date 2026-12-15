@@ -19,6 +19,12 @@ the `DECK`, `READINGS`, `ORACLE` and `DAILY` arrays at the top of `js/main.js`. 
 `localStorage` (this device only). Share builds a PNG on a canvas and uses the Web Share API, falling
 back to a download.
 
+Extras: a reading is encoded in the link as `?r=<topic><funny>-<cards>-<lines>` (card and line indexes),
+so reordering or removing entries in `DECK` or `READINGS` breaks old shared links; add new entries at
+the end. The hero crystal ball charges when rubbed and shows an `ORACLE` line inside it. Revealed cards
+have a holographic foil that follows the pointer or phone tilt. Sound is synthesised with Web Audio
+(no audio files), off by default, toggled from the header.
+
 ## Tech rules
 
 - Plain **HTML, CSS and vanilla JavaScript only**. No frameworks, no npm, no build step.
