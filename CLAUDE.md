@@ -6,13 +6,18 @@ before making changes.
 
 ## Project facts (fill these in for each prospect)
 
-- **Business name:** TODO
-- **Industry / what they do:** TODO
-- **Location / service area:** TODO
-- **Phone / email to display:** TODO (use the business's public details only)
-- **Brand colors:** TODO (hex values; otherwise derive a palette from their logo or storefront)
-- **Tone:** TODO (e.g. warm and local, premium, playful, no-nonsense)
-- **Key goal of the site:** TODO (e.g. get calls, book appointments, show menu)
+- **Business name:** Digital Fortune Teller (working name from the brief)
+- **Industry / what they do:** Entertainment web app: daily fortune, tarot-style card readings (love, career, money, general), random predictions, funny mode, saved favourites, share as image
+- **Location / service area:** Online (no physical location)
+- **Phone / email to display:** None supplied, so there is no contact section yet
+- **Brand colors:** None supplied. Concept palette: midnight #0d0a22, indigo #1a1040, gold #e8c46a, violet #a98bff, rose #ff8fd0
+- **Tone:** Mystical and atmospheric, with a playful "funny" mode. Always labelled "for entertainment only"
+- **Key goal of the site:** Get visitors to draw a reading, save it and share it as an image
+
+Notes: the app is a single page (`index.html`, `css/styles.css`, `js/main.js`). All fortune text lives in
+the `DECK`, `READINGS`, `ORACLE` and `DAILY` arrays at the top of `js/main.js`. Saved readings use
+`localStorage` (this device only). Share builds a PNG on a canvas and uses the Web Share API, falling
+back to a download.
 
 ## Tech rules
 
