@@ -3,35 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Business Name | Tagline</title>
-  <meta name="description" content="One-sentence description of the business and where it serves.">
+  <title>Digital Fortune Teller | Draw your cards, read your fate</title>
+  <meta name="description" content="A mystical (and sometimes ridiculous) digital fortune teller: a free daily fortune, tarot-style card readings for love, career, money and life, and results you can save and share.">
 
   <!-- DEMO ONLY: keeps the concept site out of search engines. Remove when going live. -->
   <meta name="robots" content="noindex, nofollow">
 
-  <meta property="og:title" content="Business Name">
-  <meta property="og:description" content="One-sentence description of the business.">
+  <meta property="og:title" content="Digital Fortune Teller">
+  <meta property="og:description" content="Draw three cards and see what the stars have to say about your love life, career and money. For entertainment only.">
   <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0d0a22">
 
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
+  <canvas class="starfield" aria-hidden="true"></canvas>
+
   <!-- DEMO ONLY: remove when the client signs -->
   <div class="demo-banner" role="note">
-    Concept preview designed for Business Name. Not the official site.
+    Concept preview for Digital Fortune Teller. Not a live product. For entertainment only.
   </div>
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="logo" href="#top" aria-label="Business Name home">Business&nbsp;Name</a>
+      <a class="logo" href="#top" aria-label="Digital Fortune Teller home">
+        <span class="logo-mark" aria-hidden="true">✦</span> Digital Fortune Teller
+      </a>
 
       <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
         <span class="nav-toggle-bar" aria-hidden="true"></span>
@@ -40,11 +45,10 @@
 
       <nav id="site-nav" class="site-nav" aria-label="Main">
         <ul>
-          <li><a href="#services">Services</a></li>
-          <li><a href="#about">About</a></li>
-          <li><a href="#gallery">Work</a></li>
-          <li><a href="#visit">Visit</a></li>
-          <li><a class="btn btn-small" href="#contact">Get in touch</a></li>
+          <li><a href="#daily">Daily fortune</a></li>
+          <li><a href="#oracle">Quick oracle</a></li>
+          <li><a href="#favourites">Saved</a></li>
+          <li><a class="btn btn-small" href="#reading">Draw cards</a></li>
         </ul>
       </nav>
     </div>
@@ -55,135 +59,149 @@
     <section class="hero" id="top">
       <div class="container hero-inner">
         <div class="hero-text">
-          <p class="eyebrow">City, Region</p>
-          <h1>A clear promise about what this business does best.</h1>
-          <p class="lead">One or two sentences that say who it's for and why they should choose it.</p>
+          <p class="eyebrow">The cards are waiting</p>
+          <h1>Shuffle the stars. <span class="shimmer">Read your fate.</span></h1>
+          <p class="lead">Pick three cards and get a reading for your love life, career, money or just life in general. Choose mystical or choose funny. Save the ones that feel true and share them with friends.</p>
           <div class="hero-actions">
-            <a class="btn" href="#contact">Primary action</a>
-            <a class="btn btn-ghost" href="#services">See services</a>
+            <a class="btn" href="#reading">Draw my cards</a>
+            <a class="btn btn-ghost" href="#daily">Today's fortune</a>
           </div>
         </div>
-        <div class="hero-media">
-          <div class="placeholder-img" role="img" aria-label="Hero image placeholder">Hero image</div>
+        <div class="hero-media" aria-hidden="true">
+          <div class="orb">
+            <div class="orb-glow"></div>
+            <div class="orb-ball"><span class="orb-mist"></span><span class="orb-mist two"></span></div>
+            <div class="orb-stand"></div>
+          </div>
+          <div class="floating-card fc-1"><span>☾</span></div>
+          <div class="floating-card fc-2"><span>✶</span></div>
+          <div class="floating-card fc-3"><span>☀</span></div>
         </div>
       </div>
     </section>
 
-    <!-- SERVICES -->
-    <section class="section" id="services">
+    <!-- DAILY FORTUNE -->
+    <section class="section" id="daily">
       <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">What we do</p>
-          <h2>Services</h2>
+        <div class="section-head reveal">
+          <p class="eyebrow">One per day, same for everyone</p>
+          <h2>Your daily fortune</h2>
         </div>
-        <ul class="card-grid">
-          <li class="card reveal">
-            <h3>Service one</h3>
-            <p>Short, benefit-led description of this service.</p>
-          </li>
-          <li class="card reveal">
-            <h3>Service two</h3>
-            <p>Short, benefit-led description of this service.</p>
-          </li>
-          <li class="card reveal">
-            <h3>Service three</h3>
-            <p>Short, benefit-led description of this service.</p>
-          </li>
-        </ul>
+        <div class="daily reveal">
+          <div class="daily-card" id="daily-card">
+            <button class="daily-seal" id="daily-open" type="button">
+              <span class="seal-icon" aria-hidden="true">✺</span>
+              <span>Break the seal</span>
+            </button>
+            <div class="daily-content" id="daily-content" hidden>
+              <p class="daily-date" id="daily-date"></p>
+              <p class="daily-text" id="daily-text"></p>
+              <dl class="daily-lucky">
+                <div><dt>Lucky number</dt><dd id="lucky-number"></dd></div>
+                <div><dt>Lucky colour</dt><dd id="lucky-colour"></dd></div>
+                <div><dt>Avoid</dt><dd id="lucky-avoid"></dd></div>
+              </dl>
+              <button class="btn btn-small btn-ghost" id="daily-save" type="button">♡ Save this fortune</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- ABOUT -->
-    <section class="section section-alt" id="about">
+    <!-- CARD READING -->
+    <section class="section section-alt" id="reading">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Past · Present · Future</p>
+          <h2>Draw three cards</h2>
+          <p class="section-sub">Choose what you want to know, set the mood, then trust your hand.</p>
+        </div>
+
+        <div class="controls reveal">
+          <div class="chip-group" role="radiogroup" aria-label="Reading topic" id="topic-group">
+            <button class="chip" role="radio" aria-checked="true" data-topic="love" type="button">♡ Love</button>
+            <button class="chip" role="radio" aria-checked="false" data-topic="career" type="button">⚒ Career</button>
+            <button class="chip" role="radio" aria-checked="false" data-topic="money" type="button">◈ Money</button>
+            <button class="chip" role="radio" aria-checked="false" data-topic="general" type="button">✧ General</button>
+          </div>
+          <div class="tone-switch">
+            <span id="tone-label">Mood:</span>
+            <button class="tone-toggle" id="tone-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="tone-label tone-mystic tone-funny">
+              <span id="tone-mystic">Mystical</span>
+              <span class="tone-knob" aria-hidden="true"></span>
+              <span id="tone-funny">Funny</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="pick-hint" id="pick-hint" aria-live="polite">Pick 3 cards from the spread.</p>
+
+        <div class="spread" id="spread" aria-label="Card spread"></div>
+
+        <div class="result" id="result" hidden>
+          <ol class="result-cards" id="result-cards"></ol>
+          <div class="result-actions">
+            <button class="btn" id="save-reading" type="button">♡ Save reading</button>
+            <button class="btn btn-ghost" id="share-reading" type="button">Share as image</button>
+            <button class="btn btn-ghost" id="redraw" type="button">↻ Shuffle again</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICK ORACLE -->
+    <section class="section" id="oracle">
       <div class="container split">
-        <div class="placeholder-img reveal" role="img" aria-label="About image placeholder">About image</div>
         <div class="reveal">
-          <p class="eyebrow">Our story</p>
-          <h2>About Business Name</h2>
-          <p>Use real, public information about the business: how it started, what makes it different, who runs it. Don't invent details.</p>
-          <p>A second short paragraph on values, approach or community.</p>
+          <p class="eyebrow">No cards, no patience</p>
+          <h2>Ask the quick oracle</h2>
+          <p>Think of a question. Any question. Then tap the eye for a random prediction. The oracle is honest, but it is also a little bit unhinged.</p>
+          <button class="btn" id="oracle-btn" type="button">Reveal a prediction</button>
+        </div>
+        <div class="oracle reveal">
+          <div class="oracle-eye" id="oracle-eye" aria-hidden="true"><span class="pupil"></span></div>
+          <p class="oracle-text" id="oracle-text" aria-live="polite">The eye is waiting for your question…</p>
         </div>
       </div>
     </section>
 
-    <!-- GALLERY -->
-    <section class="section" id="gallery">
+    <!-- FAVOURITES -->
+    <section class="section section-alt" id="favourites">
       <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">Recent work</p>
-          <h2>Gallery</h2>
+        <div class="section-head reveal">
+          <p class="eyebrow">Kept on this device</p>
+          <h2>Saved readings</h2>
         </div>
-        <div class="gallery">
-          <div class="placeholder-img reveal" role="img" aria-label="Gallery image placeholder">Image</div>
-          <div class="placeholder-img reveal" role="img" aria-label="Gallery image placeholder">Image</div>
-          <div class="placeholder-img reveal" role="img" aria-label="Gallery image placeholder">Image</div>
-          <div class="placeholder-img reveal" role="img" aria-label="Gallery image placeholder">Image</div>
-        </div>
+        <p class="empty" id="fav-empty">Nothing saved yet. When a reading feels a little too accurate, tap ♡ to keep it here.</p>
+        <ul class="fav-list" id="fav-list"></ul>
       </div>
     </section>
 
-    <!-- REVIEWS: real, public reviews only -->
-    <section class="section section-alt" id="reviews">
+    <!-- HOW IT WORKS -->
+    <section class="section" id="how">
       <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">Kind words</p>
-          <h2>What customers say</h2>
+        <div class="section-head reveal">
+          <p class="eyebrow">The ritual</p>
+          <h2>How it works</h2>
         </div>
-        <div class="card-grid">
-          <blockquote class="card quote reveal">
-            <p>[Real customer review goes here, with permission or from a public source]</p>
-            <footer>[Name, source]</footer>
-          </blockquote>
-          <blockquote class="card quote reveal">
-            <p>[Real customer review goes here, with permission or from a public source]</p>
-            <footer>[Name, source]</footer>
-          </blockquote>
-        </div>
-      </div>
-    </section>
-
-    <!-- VISIT -->
-    <section class="section" id="visit">
-      <div class="container split">
-        <div class="reveal">
-          <p class="eyebrow">Find us</p>
-          <h2>Visit</h2>
-          <address>
-            123 Street Name<br>
-            City, Postcode
-          </address>
-          <table class="hours">
-            <caption class="visually-hidden">Opening hours</caption>
-            <tbody>
-              <tr><th scope="row">Mon–Fri</th><td>9:00 – 17:00</td></tr>
-              <tr><th scope="row">Saturday</th><td>10:00 – 14:00</td></tr>
-              <tr><th scope="row">Sunday</th><td>Closed</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="placeholder-img map reveal" role="img" aria-label="Map placeholder">Map</div>
-      </div>
-    </section>
-
-    <!-- CONTACT -->
-    <section class="section cta" id="contact">
-      <div class="container cta-inner reveal">
-        <h2>Ready to get started?</h2>
-        <p>Call or email and we'll get back to you within one working day.</p>
-        <div class="hero-actions">
-          <a class="btn btn-light" href="tel:+10000000000">Call 000 000 0000</a>
-          <a class="btn btn-ghost-light" href="mailto:hello@example.com">hello@example.com</a>
-        </div>
+        <ol class="steps">
+          <li class="card reveal"><span class="step-num">I</span><h3>Choose your question</h3><p>Love, career, money or general life. Mystical if you want goosebumps, funny if you want to laugh at fate.</p></li>
+          <li class="card reveal"><span class="step-num">II</span><h3>Pick three cards</h3><p>The deck is shuffled fresh every time. Your three cards speak to your past, your present and what comes next.</p></li>
+          <li class="card reveal"><span class="step-num">III</span><h3>Keep it or share it</h3><p>Save your favourite readings on your device, or turn a reading into an image to send to the group chat.</p></li>
+        </ol>
+        <p class="disclaimer reveal">For entertainment only. The cards don't know your bank balance, and they're not a substitute for professional advice.</p>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>&copy; <span id="year"></span> Business Name</p>
-      <p class="muted">Concept site by Your Name</p>
+      <p>&copy; <span id="year"></span> Digital Fortune Teller</p>
+      <p class="muted">Concept site by NokulungaH</p>
     </div>
   </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/main.js" defer></script>
 </body>
