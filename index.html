@@ -38,6 +38,14 @@
         <span class="logo-mark" aria-hidden="true">✦</span> Digital Fortune Teller
       </a>
 
+      <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="Sound effects">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/>
+          <g class="sound-waves"><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></g>
+          <g class="sound-mute"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g>
+        </svg>
+      </button>
+
       <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
         <span class="nav-toggle-bar" aria-hidden="true"></span>
         <span class="visually-hidden">Menu</span>
@@ -67,15 +75,21 @@
             <a class="btn btn-ghost" href="#daily">Today's fortune</a>
           </div>
         </div>
-        <div class="hero-media" aria-hidden="true">
-          <div class="orb">
-            <div class="orb-glow"></div>
-            <div class="orb-ball"><span class="orb-mist"></span><span class="orb-mist two"></span></div>
-            <div class="orb-stand"></div>
-          </div>
-          <div class="floating-card fc-1"><span>☾</span></div>
-          <div class="floating-card fc-2"><span>✶</span></div>
-          <div class="floating-card fc-3"><span>☀</span></div>
+        <div class="hero-media">
+          <div class="floating-card fc-1" aria-hidden="true"><span>☾</span></div>
+          <div class="floating-card fc-2" aria-hidden="true"><span>✶</span></div>
+          <div class="floating-card fc-3" aria-hidden="true"><span>☀</span></div>
+          <button class="orb" id="orb" type="button" aria-describedby="orb-hint">
+            <span class="orb-glow" aria-hidden="true"></span>
+            <span class="orb-ball" aria-hidden="true">
+              <span class="orb-mist"></span><span class="orb-mist two"></span>
+              <span class="orb-message" id="orb-message"></span>
+            </span>
+            <span class="orb-stand" aria-hidden="true"></span>
+            <span class="visually-hidden">Consult the crystal ball</span>
+          </button>
+          <p class="orb-hint" id="orb-hint">Rub the crystal ball ✦</p>
+          <p class="visually-hidden" id="orb-live" aria-live="polite"></p>
         </div>
       </div>
     </section>
@@ -139,10 +153,13 @@
         <div class="spread" id="spread" aria-label="Card spread"></div>
 
         <div class="result" id="result" hidden>
+          <p class="shared-note" id="shared-note" hidden>✦ Someone shared their reading with you. Shuffle again to draw your own.</p>
           <ol class="result-cards" id="result-cards"></ol>
+          <p class="tilt-hint" id="tilt-hint">Move over the cards to see them shimmer.</p>
           <div class="result-actions">
             <button class="btn" id="save-reading" type="button">♡ Save reading</button>
             <button class="btn btn-ghost" id="share-reading" type="button">Share as image</button>
+            <button class="btn btn-ghost" id="copy-link" type="button">Copy link</button>
             <button class="btn btn-ghost" id="redraw" type="button">↻ Shuffle again</button>
           </div>
         </div>

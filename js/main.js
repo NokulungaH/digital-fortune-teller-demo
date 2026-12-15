@@ -97,6 +97,162 @@ function toast(msg) {
 }
 
 /* ==========================================================
+   Sound: chimes synthesised with Web Audio (no files). Off until the visitor turns it on.
+   ========================================================== */
+const sfx = (() => {
+  const KEY = 'dft-sound';
+  let on = false;
+  try { on = localStorage.getItem(KEY) === 'on'; } catch { /* storage blocked */ }
+  let ctx = null;
+  let master = null;
+
+  function ensure() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.2;
+      // A soft echo gives the chimes a shimmering tail.
+      const delay = ctx.createDelay();
+      delay.delayTime.value = 0.23;
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.35;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.4;
+      master.connect(ctx.destination);
+      master.connect(delay);
+      delay.connect(feedback); feedback.connect(delay);
+      delay.connect(wet); wet.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function bell(freq, when = 0, dur = 1.6, vol = 1) {
+    const c = ensure();
+    if (!c) return;
+    const t = c.currentTime + when;
+    [[1, 1], [2.01, 0.3], [3.02, 0.1]].forEach(([mult, gain]) => {
+      const o = c.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = freq * mult;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol * gain, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  }
+
+  function whoosh(dur = 0.6) {
+    const c = ensure();
+    if (!c) return;
+    const len = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const f = c.createBiquadFilter();
+    f.type = 'bandpass'; f.Q.value = 0.9;
+    const t = c.currentTime;
+    f.frequency.setValueAtTime(350, t);
+    f.frequency.exponentialRampToValueAtTime(2800, t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.45, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t);
+  }
+
+  // A pentatonic scale, so every combination sounds pleasant.
+  const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+  const sounds = {
+    shuffle() { whoosh(0.6); },
+    pick(n = 0) { bell(SCALE[n * 2 + 1], 0, 1.1, 0.6); },
+    flip(n = 0) { const f = [659.25, 783.99, 1046.5][n] || 880; bell(f, 0, 2, 0.8); bell(f * 1.5, 0.07, 1.6, 0.25); },
+    charge(step = 0) { bell(SCALE[Math.min(step + 2, SCALE.length - 1)], 0, 0.7, 0.3); },
+    reveal() { [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => bell(f, i * 0.09, 2.4, 0.5)); },
+    oracle() { bell(392, 0, 2.2, 0.6); bell(587.33, 0.12, 2, 0.4); },
+    tick() { bell(1318.51, 0, 0.4, 0.2); },
+  };
+
+  return {
+    get on() { return on; },
+    set(value) {
+      on = value;
+      try { localStorage.setItem(KEY, value ? 'on' : 'off'); } catch { /* ignore */ }
+    },
+    play(name, ...args) { if (on && sounds[name]) sounds[name](...args); },
+  };
+})();
+
+const soundBtn = $('#sound-toggle');
+soundBtn.setAttribute('aria-pressed', String(sfx.on));
+soundBtn.addEventListener('click', () => {
+  sfx.set(!sfx.on);
+  soundBtn.setAttribute('aria-pressed', String(sfx.on));
+  sfx.play('tick');
+  toast(sfx.on ? 'Sound on ♪' : 'Sound off');
+});
+
+/* ==========================================================
+   Holographic tilt for revealed cards
+   ========================================================== */
+const holo = (() => {
+  let gyroRequested = false;
+
+  function setTilt(flip, x, y) { // x, y from 0 to 1
+    flip.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+    flip.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+    flip.style.setProperty('--rx', ((0.5 - y) * 18).toFixed(2) + 'deg');
+    flip.style.setProperty('--ry', ((x - 0.5) * 24).toFixed(2) + 'deg');
+  }
+
+  function attach(flip) {
+    if (reduceMotion) return;
+    flip.addEventListener('pointermove', (e) => {
+      if (!flip.closest('.is-settled')) return;
+      const r = flip.getBoundingClientRect();
+      setTilt(flip, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      flip.classList.add('is-active');
+    });
+    flip.addEventListener('pointerleave', () => {
+      flip.classList.remove('is-active');
+      setTilt(flip, 0.5, 0.5);
+    });
+  }
+
+  function onOrientation(e) {
+    if (e.gamma == null || e.beta == null) return;
+    document.documentElement.classList.add('gyro');
+    const x = Math.max(0, Math.min(1, 0.5 + e.gamma / 50));
+    const y = Math.max(0, Math.min(1, 0.5 + (e.beta - 45) / 50));
+    document.querySelectorAll('.result-item.is-settled .flip').forEach((f) => setTilt(f, x, y));
+  }
+
+  // Must be called from a tap: iPhones ask permission for motion sensors.
+  function enableGyro() {
+    if (gyroRequested || reduceMotion || !('DeviceOrientationEvent' in window)) return;
+    if (!window.matchMedia('(hover: none)').matches) return;
+    gyroRequested = true;
+    const D = window.DeviceOrientationEvent;
+    if (typeof D.requestPermission === 'function') {
+      D.requestPermission().then((s) => {
+        if (s === 'granted') window.addEventListener('deviceorientation', onOrientation);
+      }).catch(() => {});
+    } else {
+      window.addEventListener('deviceorientation', onOrientation);
+    }
+  }
+
+  return { attach, enableGyro };
+})();
+
+/* ==========================================================
    The deck: 22 major-arcana-style cards
    ========================================================== */
 const DECK = [
@@ -317,7 +473,14 @@ function renderFavs() {
       renderFavs();
       toast('Reading removed');
     });
-    actions.append(share, del);
+    actions.append(share);
+    if (f.url) {
+      const link = document.createElement('button');
+      link.className = 'link-btn'; link.type = 'button'; link.textContent = 'Copy link';
+      link.addEventListener('click', () => copyLink(f.url));
+      actions.append(link);
+    }
+    actions.append(del);
     li.appendChild(actions);
     favList.appendChild(li);
   });
@@ -358,6 +521,7 @@ function seeded(seed) {
   const content = $('#daily-content');
   openBtn.addEventListener('click', () => {
     openBtn.hidden = true;
+    sfx.play('reveal');
     content.hidden = false;
     $('#daily-save').focus();
   });
@@ -445,6 +609,8 @@ function buildSpread() {
 
 function choose(i, btn) {
   if (state.picks.length >= 3 || btn.classList.contains('is-picked')) return;
+  holo.enableGyro();
+  sfx.play('pick', state.picks.length);
   state.picks.push(i);
   btn.classList.add('is-picked');
   btn.dataset.order = state.picks.length;
@@ -456,29 +622,66 @@ function choose(i, btn) {
   } else {
     spread.querySelectorAll('.deck-card').forEach((c) => { c.disabled = true; });
     hint.textContent = 'The cards are turning…';
-    setTimeout(reveal, reduceMotion ? 0 : 550);
+    setTimeout(() => renderReading(makeSpec()), reduceMotion ? 0 : 550);
   }
 }
 
-function reveal() {
-  const pool = shuffled(READINGS[state.topic][state.funny ? 'funny' : 'mystical']);
-  const cards = state.picks.map((i) => state.deck[i]);
-  const reading = cards.map((card, idx) => ({
-    card,
-    pos: POSITIONS[idx],
-    msg: pool[idx].replace('{k}', card.key).replace(/^(.)/, (m) => m.toUpperCase()),
-  }));
-  // Capitalise {k} when it starts a sentence mid-string.
-  reading.forEach((r) => { r.msg = r.msg.replace(/([.!?]\s+)([a-z])/g, (m, p, c) => p + c.toUpperCase()); });
+/* A reading is fully described by a small "spec", so it can travel in a link:
+   ?r=<topic letter><0|1 funny>-<card>.<card>.<card>-<line>.<line>.<line> */
+const TOPIC_CODES = { l: 'love', c: 'career', m: 'money', g: 'general' };
 
-  const tone = state.funny ? 'funny' : 'mystical';
+function makeSpec() {
+  const pool = READINGS[state.topic][state.funny ? 'funny' : 'mystical'];
+  return {
+    topic: state.topic,
+    funny: state.funny,
+    cards: state.picks.map((i) => DECK.indexOf(state.deck[i])),
+    msgs: shuffled([...pool.keys()]).slice(0, 3),
+  };
+}
+function encodeSpec(s) {
+  return s.topic[0] + (s.funny ? 1 : 0) + '-' + s.cards.join('.') + '-' + s.msgs.join('.');
+}
+function decodeSpec(str) {
+  const m = /^([lcmg])([01])-(\d{1,2})\.(\d{1,2})\.(\d{1,2})-(\d{1,2})\.(\d{1,2})\.(\d{1,2})$/.exec(str || '');
+  if (!m) return null;
+  const topic = TOPIC_CODES[m[1]];
+  const funny = m[2] === '1';
+  const cards = [m[3], m[4], m[5]].map(Number);
+  const msgs = [m[6], m[7], m[8]].map(Number);
+  const pool = READINGS[topic][funny ? 'funny' : 'mystical'];
+  if (cards.some((c) => c >= DECK.length) || msgs.some((x) => x >= pool.length)) return null;
+  if (new Set(cards).size !== 3 || new Set(msgs).size !== 3) return null;
+  return { topic, funny, cards, msgs };
+}
+function shareUrl(spec) {
+  return location.origin + location.pathname + '?r=' + encodeSpec(spec);
+}
+
+function renderReading(spec, { shared = false } = {}) {
+  const pool = READINGS[spec.topic][spec.funny ? 'funny' : 'mystical'];
+  const reading = spec.cards.map((ci, idx) => {
+    const card = DECK[ci];
+    const msg = pool[spec.msgs[idx]]
+      .replace('{k}', card.key)
+      .replace(/^(.)/, (m) => m.toUpperCase())
+      .replace(/([.!?]\s+)([a-z])/g, (m, p, c) => p + c.toUpperCase()); // capitalise {k} after a full stop
+    return { card, pos: POSITIONS[idx], msg };
+  });
+
+  const tone = spec.funny ? 'funny' : 'mystical';
   state.current = {
-    id: 'r-' + Date.now(),
-    title: `${TOPIC_LABEL[state.topic]} reading (${tone})`,
+    id: 'r-' + encodeSpec(spec),
+    title: `${TOPIC_LABEL[spec.topic]} reading (${tone})`,
     date: prettyDate(),
     lines: reading.map((r) => ({ label: `${r.pos} · ${r.card.name}`, text: r.msg })),
     cards: reading.map((r) => ({ name: r.card.name, sym: r.card.sym, n: r.card.n })),
+    url: shareUrl(spec),
   };
+
+  $('#shared-note').hidden = !shared;
+  spread.hidden = shared;
+  hint.hidden = shared;
 
   resultCards.innerHTML = '';
   reading.forEach((r) => {
@@ -489,6 +692,7 @@ function reveal() {
         <div class="flip-face flip-back"></div>
         <div class="flip-face flip-front">
           <span class="card-numeral"></span><span class="card-symbol"></span><span class="card-name"></span>
+          <span class="holo"></span>
         </div>
       </div></div>
       <div class="result-text">
@@ -502,21 +706,58 @@ function reveal() {
     li.querySelector('.result-pos').textContent = r.pos;
     li.querySelector('.result-title').textContent = r.card.name;
     li.querySelector('.result-msg').textContent = r.msg;
+    holo.attach(li.querySelector('.flip'));
     resultCards.appendChild(li);
   });
 
+  $('#tilt-hint').textContent = window.matchMedia('(hover: none)').matches
+    ? 'Tilt your phone to see the cards shimmer.'
+    : 'Move over the cards to see them shimmer.';
+
   result.hidden = false;
-  hint.textContent = `Your ${TOPIC_LABEL[state.topic].toLowerCase()} reading is ready.`;
+  hint.textContent = `Your ${TOPIC_LABEL[spec.topic].toLowerCase()} reading is ready.`;
   result.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   [...resultCards.children].forEach((li, idx) => {
-    setTimeout(() => li.classList.add('is-flipped'), reduceMotion ? 0 : 400 + idx * 650);
+    const at = reduceMotion ? 0 : (shared ? 900 : 400) + idx * 650;
+    setTimeout(() => {
+      li.classList.add('is-flipped');
+      if (!shared) sfx.play('flip', idx);
+      // Once the flip has finished, tilting responds quickly.
+      setTimeout(() => li.classList.add('is-settled'), reduceMotion ? 0 : 950);
+    }, at);
   });
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+async function copyLink(url) {
+  if (await copyText(url)) toast('Link copied. Send it to a friend ✦');
+  else window.prompt('Copy this link:', url);
 }
 
 $('#save-reading').addEventListener('click', () => state.current && addFav(state.current));
 $('#share-reading').addEventListener('click', () => state.current && shareImage(state.current));
+$('#copy-link').addEventListener('click', () => state.current && copyLink(state.current.url));
 $('#redraw').addEventListener('click', () => {
   result.hidden = true;
+  spread.hidden = false;
+  hint.hidden = false;
+  $('#shared-note').hidden = true;
+  if (location.search) history.replaceState(null, '', location.pathname + '#reading');
+  sfx.play('shuffle');
   buildSpread();
   spread.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
   const first = spread.querySelector('.deck-card');
@@ -524,6 +765,18 @@ $('#redraw').addEventListener('click', () => {
 });
 
 buildSpread();
+
+// Opened from a shared link? Show that reading straight away.
+(function openShared() {
+  const spec = decodeSpec(new URLSearchParams(location.search).get('r'));
+  if (!spec) return;
+  const chip = topicChips.find((c) => c.dataset.topic === spec.topic);
+  if (chip) setTopic(chip);
+  state.funny = spec.funny;
+  toneToggle.setAttribute('aria-checked', String(spec.funny));
+  // Wait for layout so the scroll lands in the right place.
+  window.addEventListener('load', () => renderReading(spec, { shared: true }));
+})();
 
 /* ==========================================================
    Quick oracle
@@ -544,6 +797,7 @@ oracleBtn.addEventListener('click', () => {
     do { msg = pick(ORACLE); } while (msg === lastOracle);
     lastOracle = msg;
     oracleText.textContent = msg;
+    sfx.play('oracle');
     void oracleText.offsetWidth;
     oracleText.classList.add('is-new');
     oracleBtn.disabled = false;
@@ -668,6 +922,14 @@ async function renderImage(entry) {
 
   ctx.fillStyle = muted;
   ctx.font = '400 22px "Inter", sans-serif';
+  const site = location.protocol.startsWith('http') ? (location.host + location.pathname).replace(/\/$/, '') : '';
+  if (site) {
+    ctx.fillStyle = gold;
+    ctx.font = '600 24px "Cinzel", serif';
+    ctx.fillText('Draw your own: ' + site, W / 2, H - 128);
+  }
+  ctx.fillStyle = muted;
+  ctx.font = '400 22px "Inter", sans-serif';
   ctx.fillText('For entertainment only', W / 2, H - 90);
 
   return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
@@ -680,7 +942,9 @@ async function shareImage(entry) {
   const file = new File([blob], 'my-fortune.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'My fortune', text: entry.title });
+      const data = { files: [file], title: 'My fortune', text: entry.title + '. Draw your own ✦' };
+      if (entry.url) data.url = entry.url;
+      await navigator.share(data);
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
@@ -693,3 +957,100 @@ async function shareImage(entry) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
   toast('Image downloaded ✦');
 }
+
+/* ==========================================================
+   Crystal ball: rub it (or press it) to charge, then a prediction appears inside
+   ========================================================== */
+(function crystalBall() {
+  const orb = $('#orb');
+  const msgEl = $('#orb-message');
+  const live = $('#orb-live');
+  const hintEl = $('#orb-hint');
+  const mists = orb.querySelectorAll('.orb-mist');
+  let charge = 0;
+  let angle = 0;
+  let pressed = false;
+  let moved = 0;
+  let last = null;
+  let step = 0;
+  let busy = false;
+  let raf = null;
+  let lastMsg = '';
+  let sinceReveal = 0;
+
+  function setCharge(v) {
+    charge = Math.max(0, Math.min(1, v));
+    orb.style.setProperty('--charge', charge.toFixed(3));
+  }
+
+  function loop() {
+    angle += 0.4 + charge * 16;
+    mists.forEach((m, i) => { m.style.rotate = (i ? -angle : angle) + 'deg'; });
+    if (!pressed && !busy) setCharge(charge - 0.005);
+    raf = (charge > 0 || pressed) ? requestAnimationFrame(loop) : null;
+  }
+  function kick() { if (!raf && !reduceMotion) raf = requestAnimationFrame(loop); }
+
+  function addCharge(d) {
+    if (busy) return;
+    if (orb.classList.contains('is-revealed')) {
+      // Keep the prediction up until the visitor clearly starts rubbing again.
+      sinceReveal += d;
+      if (sinceReveal < 0.25) return;
+      sinceReveal = 0;
+      orb.classList.remove('is-revealed');
+      hintEl.textContent = 'Keep rubbing…';
+      setCharge(0);
+    }
+    setCharge(charge + d);
+    const s = Math.floor(charge * 5);
+    if (s > step) { step = s; sfx.play('charge', s); }
+    if (charge >= 1) reveal();
+    kick();
+  }
+
+  function reveal() {
+    busy = true;
+    let msg;
+    do { msg = pick(ORACLE); } while (msg === lastMsg);
+    lastMsg = msg;
+    msgEl.textContent = msg;
+    live.textContent = 'The crystal ball says: ' + msg;
+    orb.classList.add('is-revealed');
+    sfx.play('reveal');
+    hintEl.textContent = 'Rub again for another';
+    setTimeout(() => { busy = false; step = 0; kick(); }, reduceMotion ? 300 : 1600);
+  }
+
+  // Tap or keyboard press with no rubbing: charge up by itself.
+  function autoCharge() {
+    if (busy) return;
+    sinceReveal = 1; // a deliberate press always asks for a new prediction
+    if (reduceMotion) { setCharge(1); reveal(); return; }
+    pressed = true; // hold the charge steady while it fills
+    const timer = setInterval(() => {
+      addCharge(0.035);
+      if (busy || charge >= 1) { clearInterval(timer); pressed = false; }
+    }, 28);
+  }
+
+  orb.addEventListener('pointerdown', (e) => {
+    pressed = true; moved = 0;
+    last = { x: e.clientX, y: e.clientY };
+    try { orb.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    kick();
+  });
+  orb.addEventListener('pointermove', (e) => {
+    if (!last) { last = { x: e.clientX, y: e.clientY }; return; }
+    const d = Math.hypot(e.clientX - last.x, e.clientY - last.y);
+    last = { x: e.clientX, y: e.clientY };
+    moved += d;
+    // Pressing and rubbing charges faster than hovering with a mouse.
+    if (pressed || e.pointerType === 'mouse') addCharge(d / (pressed ? 900 : 1300));
+  });
+  const release = () => { pressed = false; };
+  orb.addEventListener('pointerup', release);
+  orb.addEventListener('pointercancel', release);
+  orb.addEventListener('pointerleave', () => { last = null; });
+  orb.addEventListener('click', () => { if (moved < 12) autoCharge(); moved = 0; });
+})();
